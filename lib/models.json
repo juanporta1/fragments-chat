@@ -1,6 +1,13 @@
 {
   "models": [
     {
+      "id": "mi-agente-v1",
+      "provider": "Local Agent",
+      "providerId": "custom_agent",
+      "name": "Mi Agente Externo",
+      "multiModal": false
+    },
+    {
       "id": "gpt-5",
       "provider": "OpenAI",
       "providerId": "openai",

@@ -24,6 +24,7 @@ export async function POST(req: Request) {
     template,
     model,
     config,
+    extraId,
   }: {
     messages: CoreMessage[]
     userID: string | undefined
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
     template: Templates
     model: LLMModel
     config: LLMModelConfig
+    extraId: string | undefined
   } = await req.json()
 
   const limit = !config.apiKey
@@ -53,8 +55,47 @@ export async function POST(req: Request) {
 
   const { model: modelNameString, apiKey: modelApiKey, ...modelParams } = config
   const modelClient = getModelClient(model, config)
-
   try {
+    if (model.providerId === 'custom_agent') {
+      const response = await fetch(
+        'http://localhost:8000/v1/chat/completions',
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            messages,
+            userID: 'dev',
+            teamID: 'dev',
+            template,
+            model: model.id,
+            config,
+            extraId: extraId || '',
+          }),
+        },
+      )
+
+      if (!response.ok) {
+        throw new Error(
+          `Custom agent error: ${response.status} ${response.statusText}`,
+        )
+      }
+
+      const data = await response.json()
+
+      const stream = new ReadableStream({
+        start(controller) {
+          controller.enqueue(JSON.stringify(data))
+          controller.close()
+        },
+      })
+
+      return new Response(stream, {
+        headers: { 'Content-Type': 'text/plain; charset=utf-8' },
+      })
+    }
+
     const stream = await streamObject({
       model: modelClient as LanguageModel,
       schema,

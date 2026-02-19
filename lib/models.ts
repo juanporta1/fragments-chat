@@ -30,6 +30,13 @@ export function getModelClient(model: LLMModel, config: LLMModelConfig) {
   const { apiKey, baseURL } = config
 
   const providerConfigs = {
+    custom_agent: () => {
+      const openai = createOpenAI({
+        baseURL: 'http://localhost:8000/v1',
+        apiKey: 'not-needed',
+      })
+      return openai('agent')
+    },
     anthropic: () => createAnthropic({ apiKey, baseURL })(modelNameString),
     openai: () => createOpenAI({ apiKey, baseURL })(modelNameString),
     google: () =>
